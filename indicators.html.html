@@ -1,0 +1,1144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FRI 2.0 — Indicator Dependency Diagram</title>
+    <style>
+      :root {
+        --ink: #0d1b2a;
+        --ink-2: #37506b;
+        --mut: #7f95ad;
+        --paper: #f2efe9;
+        --panel: #fffdf9;
+        --rule: #d9d2c6;
+        --pos: #1f6f6b;
+        --neg: #b4442e;
+        --hot: #e0a500;
+        --p0: #2f6d80;
+        --p1: #7a5a9e;
+        --p2: #39795a;
+        --p3: #b06a2c;
+        --p4: #9c3f5d;
+        --p5: #3f5aa8;
+        --p6: #6b7a2f;
+      --p7: #5c6670;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+      body {
+        background:
+          radial-gradient(1100px 620px at 70% -8%, #fbf9f5 0%, transparent 62%),
+          var(--paper);
+        color: var(--ink);
+        font-family:
+          "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap {
+        display: grid;
+        grid-template-columns: 1fr 400px;
+        gap: 20px;
+        height: 100vh;
+        padding: 18px 20px;
+        transition: grid-template-columns 0.28s ease;
+      }
+      .wrap.collapsed {
+        grid-template-columns: 1fr 0;
+      }
+      .wrap.collapsed aside {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(12px);
+      }
+      aside {
+        transition:
+          opacity 0.2s ease,
+          transform 0.28s ease;
+        overflow: hidden;
+      }
+      @media (max-width: 1050px) {
+        .wrap {
+          grid-template-columns: 1fr;
+          height: auto;
+        }
+        .wrap.collapsed {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      header {
+        margin-bottom: 10px;
+        position: relative;
+      }
+      .methodology {
+        position: absolute;
+        top: 0;
+        right: 0;
+        z-index: 6;
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 12px;
+        letter-spacing: 0.03em;
+        text-decoration: none;
+        color: var(--ink-2);
+        background: var(--panel);
+        border: 1px solid var(--rule);
+        border-radius: 3px;
+        padding: 6px 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        line-height: 1;
+        box-shadow: 0 6px 16px -12px rgba(13, 27, 42, 0.5);
+        transition:
+          background 0.15s,
+          color 0.15s,
+          border-color 0.15s;
+      }
+      .methodology:hover {
+        background: var(--ink);
+        color: #f6f3ee;
+        border-color: var(--ink);
+      }
+      .methodology .doc {
+        font-size: 13px;
+      }
+      @media (max-width: 1050px) {
+        .methodology {
+          position: static;
+          display: inline-flex;
+          margin-bottom: 10px;
+        }
+      }
+      .titleblock {
+        text-align: center;
+        max-width: 900px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 40px;
+        margin: 0;
+        letter-spacing: -0.02em;
+        font-weight: 600;
+        font-variant-numeric: lining-nums;
+      }
+      h1 .v {
+        color: var(--mut);
+        font-style: italic;
+        font-weight: 400;
+      }
+      .lede {
+        margin: 8px auto 0;
+        max-width: 680px;
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--ink-2);
+      }
+
+      .stage {
+        position: relative;
+        background: var(--panel);
+        border: 1px solid var(--rule);
+        border-radius: 3px;
+        overflow: hidden;
+        min-height: 600px;
+        flex: 1;
+        box-shadow:
+          0 1px 0 #fff inset,
+          0 10px 30px -22px rgba(13, 27, 42, 0.5);
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+
+      .panel-toggle {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 5;
+        font: inherit;
+        font-size: 12px;
+        background: rgba(255, 253, 249, 0.94);
+        backdrop-filter: blur(6px);
+        border: 1px solid var(--rule);
+        border-radius: 3px;
+        padding: 5px 11px;
+        cursor: pointer;
+        color: var(--ink-2);
+        box-shadow: 0 6px 16px -10px rgba(13, 27, 42, 0.5);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        line-height: 1;
+      }
+      .panel-toggle:hover {
+        background: #fff;
+        color: var(--ink);
+      }
+      .panel-toggle .chev {
+        font-size: 13px;
+        transition: transform 0.25s ease;
+      }
+      .wrap.collapsed .panel-toggle .chev {
+        transform: rotate(180deg);
+      }
+
+      .link {
+        stroke-linecap: round;
+      }
+      .node circle.hub {
+        cursor: grab;
+        transition: opacity 0.15s;
+      }
+      .node circle.hub:active {
+        cursor: grabbing;
+      }
+      .node text {
+        font-size: 12px;
+        fill: var(--ink);
+        pointer-events: none;
+        font-weight: 600;
+        font-family: "Iowan Old Style", Georgia, serif;
+        letter-spacing: 0.01em;
+        paint-order: stroke;
+        stroke: var(--panel);
+        stroke-width: 4px;
+        stroke-linejoin: round;
+      }
+      .locked-ring {
+        fill: none;
+        stroke: var(--hot);
+        stroke-width: 1.6;
+        opacity: 0.9;
+      }
+
+      aside {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-height: 0;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--rule);
+        border-radius: 3px;
+        padding: 13px 14px;
+      }
+      .card h2 {
+        margin: 0 0 9px;
+        font-size: 11.5px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--mut);
+        font-family: ui-monospace, Menlo, monospace;
+        font-weight: 600;
+      }
+
+      .ctl {
+        margin-bottom: 13px;
+      }
+      .ctl:last-child {
+        margin-bottom: 0;
+      }
+      .ctl .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 5px;
+      }
+      .ctl label {
+        font-size: 14px;
+      }
+      .ctl .val {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 13px;
+        background: #eee9e0;
+        border: 1px solid var(--rule);
+        border-radius: 2px;
+        padding: 1px 6px;
+      }
+      .hint {
+        font-size: 12px;
+        color: var(--mut);
+        margin-top: 5px;
+        line-height: 1.45;
+      }
+      input[type="range"] {
+        width: 100%;
+        -webkit-appearance: none;
+        background: transparent;
+        margin: 2px 0;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 2px;
+        background: var(--rule);
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 15px;
+        height: 15px;
+        margin-top: -6.5px;
+        border-radius: 50%;
+        background: var(--ink);
+        border: 2px solid var(--panel);
+        box-shadow: 0 0 0 1px var(--ink);
+        cursor: grab;
+      }
+      input[type="range"]::-moz-range-track {
+        height: 2px;
+        background: var(--rule);
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: var(--ink);
+        border: 2px solid var(--panel);
+        cursor: grab;
+      }
+
+      .tree {
+        overflow-y: auto;
+        flex: 1;
+        min-height: 0;
+      }
+      .prm {
+        break-inside: avoid;
+        border-top: 1px solid var(--rule);
+        padding: 6px 0 4px;
+      }
+      .prm:first-of-type {
+        border-top: none;
+      }
+      .prm > .nm {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13.5px;
+        font-weight: 600;
+        line-height: 1.3;
+        cursor: pointer;
+      }
+      .prm > .nm:hover {
+        color: var(--hot);
+      }
+      .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        flex: none;
+      }
+      .ind {
+        margin: 3px 0 0 16px;
+        font-size: 11px;
+        color: var(--mut);
+        font-family: ui-monospace, Menlo, monospace;
+        line-height: 1.5;
+      }
+      .prm.on > .nm {
+        color: var(--hot);
+      }
+
+      #tip {
+        position: fixed;
+        pointer-events: none;
+        z-index: 9;
+        background: #0d1b2a;
+        color: #f6f3ee;
+        padding: 9px 11px;
+        border-radius: 3px;
+        font-size: 13px;
+        max-width: 320px;
+        opacity: 0;
+        transition: opacity 0.1s;
+        line-height: 1.45;
+        box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
+      }
+      #tip b {
+        color: #ffd76e;
+      }
+      #tip .k {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 11.5px;
+        color: #9db4cc;
+      }
+
+      .rdout {
+        font-size: 13.5px;
+        line-height: 1.5;
+      }
+      .rdout .big {
+        font-size: 16px;
+        font-weight: 600;
+        display: block;
+        margin-bottom: 3px;
+      }
+      .rdout ol {
+        margin: 7px 0 0;
+        padding-left: 18px;
+        font-size: 12.5px;
+        color: var(--ink-2);
+      }
+      .rdout li {
+        margin-bottom: 2px;
+      }
+      .rdout .n {
+        font-family: ui-monospace, Menlo, monospace;
+      }
+      .ind-item {
+        margin: 2px 0 0 16px;
+        font-size: 12px;
+        color: var(--ink-2);
+        cursor: pointer;
+        line-height: 1.45;
+      }
+      .ind-item:hover,
+      .ind-item.on {
+        color: var(--hot);
+      }
+      .prm > .nm.head {
+        cursor: default;
+      }
+      .prm > .nm.head:hover {
+        color: var(--ink);
+      }
+      .empty {
+        color: var(--mut);
+        font-size: 13px;
+        font-style: italic;
+      }
+      .legend {
+        display: flex;
+        gap: 12px;
+        font-size: 11.5px;
+        color: var(--mut);
+        font-family: ui-monospace, Menlo, monospace;
+        margin-top: 8px;
+        flex-wrap: wrap;
+      }
+      .legend i {
+        display: inline-block;
+        width: 14px;
+        height: 2px;
+        vertical-align: middle;
+        margin-right: 4px;
+      }
+      button.rst {
+        font: inherit;
+        font-size: 12.5px;
+        background: #eee9e0;
+        border: 1px solid var(--rule);
+        border-radius: 2px;
+        padding: 3px 9px;
+        cursor: pointer;
+        color: var(--ink-2);
+      }
+      button.rst:hover {
+        background: #e5dfd3;
+      }
+      a.meth-panel {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        justify-content: center;
+        width: 100%;
+        margin-top: 10px;
+        font: inherit;
+        font-size: 12.5px;
+        text-decoration: none;
+        background: var(--ink);
+        color: #f6f3ee;
+        border-radius: 3px;
+        padding: 8px 10px;
+        transition: background 0.15s;
+      }
+      a.meth-panel:hover {
+        background: #16324c;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap" id="wrap">
+      <main style="display: flex; flex-direction: column; min-height: 0">
+        <header>
+          <a
+            class="methodology"
+            href="https://docs.google.com/document/d/1ML1may-Keh3hgm6z2_JaKG5Q9SvyOu6edAzHCtjzF2U/edit?usp=drivesdk"
+            target="_blank"
+            rel="noopener"
+          >
+            <span class="doc">&#9998;</span> Methodology
+          </a>
+          <div class="titleblock">
+            <h1>
+              FRI <span class="v">2.0</span> &nbsp;Indicator Dependency Diagram
+            </h1>
+            <p class="lede">
+              The 23 indicators of the Fintech Readiness Index (FRI) v2.0 and how
+              they move together across 10 states. Strongly related indicators
+              pull toward the centre; each link shows their correlation, where
+              blue for positive and red for negative correlation.
+            </p>
+          </div>
+        </header>
+        <div class="stage">
+          <button
+            class="panel-toggle"
+            id="panelToggle"
+            title="Show or hide the side panel"
+          >
+            <span class="chev">&rsaquo;</span
+            ><span id="panelToggleLabel">Hide panel</span>
+          </button>
+          <svg id="viz"></svg>
+        </div>
+      </main>
+
+      <aside>
+        <div class="card">
+          <h2>Controls</h2>
+          <div class="ctl">
+            <div class="row">
+              <label for="alpha">Alpha &alpha;</label
+              ><span class="val" id="av">1.00</span>
+            </div>
+            <input
+              type="range"
+              id="alpha"
+              min="0"
+              max="1"
+              step="0.01"
+              value="1"
+            />
+            <div class="hint">0 = full subjective &middot; 1 = full data</div>
+          </div>
+          <div class="ctl">
+            <div class="row">
+              <label for="thr">Strength floor</label
+              ><span class="val" id="tv">0.60</span>
+            </div>
+            <input
+              type="range"
+              id="thr"
+              min="0"
+              max="1"
+              step="0.01"
+              value="0.6"
+            />
+            <div class="hint">Hides links below this composite score.</div>
+          </div>
+          <button class="rst" id="rst">Clear &amp; reheat</button>
+          <div class="legend">
+            <span><i style="background: var(--pos)"></i>positive r</span>
+            <span><i style="background: var(--neg)"></i>negative r</span>
+          </div>
+          <a
+            class="meth-panel"
+            href="https://docs.google.com/document/d/1ML1may-Keh3hgm6z2_JaKG5Q9SvyOu6edAzHCtjzF2U/edit?usp=drivesdk"
+            target="_blank"
+            rel="noopener"
+          >
+            &#9998;&nbsp; View full methodology
+          </a>
+        </div>
+        <div class="card rdout" id="rd">
+          <h2>Selection</h2>
+          <span class="empty">Click an indicator to trace its links.</span>
+        </div>
+        <div class="card tree" id="tree">
+          <h2>Parameters &amp; indicators</h2>
+        </div>
+      </aside>
+    </div>
+    <div id="tip"></div>
+    <script>
+      const FRI = {"params":["Business Environment","Human Capital","Infrastructure","Financial Sector Development","Innovation and Startup Ecosystem","Sustainability","Reputation","Cyber Security"],"indicators":[{"id":"Political Stability and Rule of Law","p":"Business Environment","wt":3.5906},{"id":"Ease of Doing Business","p":"Business Environment","wt":3.006},{"id":"Gross Domestic Product","p":"Business Environment","wt":6.0133},{"id":"Tax and Competition","p":"Business Environment","wt":1.5596},{"id":"Education and Development","p":"Human Capital","wt":2.3478},{"id":"Quality of Life","p":"Human Capital","wt":4.0432},{"id":"Flexible Labour Market","p":"Human Capital","wt":2.1127},{"id":"Digital Infrastructure","p":"Infrastructure","wt":4.3247},{"id":"Physical Infrastructure","p":"Infrastructure","wt":4.2018},{"id":"Depth and Breadth of Industry Clusters","p":"Financial Sector Development","wt":4.8656},{"id":"Availability of Capital","p":"Financial Sector Development","wt":4.7035},{"id":"Financial Literacy","p":"Financial Sector Development","wt":2.1931},{"id":"Average Transaction Value","p":"Financial Sector Development","wt":4.0037},{"id":"Startup Density","p":"Innovation and Startup Ecosystem","wt":4.7465},{"id":"Acceleration and Incubation Capacity","p":"Innovation and Startup Ecosystem","wt":7.2731},{"id":"Market Reach","p":"Innovation and Startup Ecosystem","wt":9.7843},{"id":"Investments in R&D","p":"Innovation and Startup Ecosystem","wt":6.051},{"id":"Urban Green Space per Capita","p":"Sustainability","wt":4.0397},{"id":"Carbon Footprint","p":"Sustainability","wt":4.6441},{"id":"Green Bond Issuance","p":"Sustainability","wt":7.2992},{"id":"Media Reputation","p":"Reputation","wt":2.4989},{"id":"Cybersecurity Ecosystem","p":"Cyber Security","wt":3.1524},{"id":"Consumer Protection","p":"Cyber Security","wt":3.5453}],"edges":[{"a":"Political Stability and Rule of Law","b":"Ease of Doing Business","r":-0.3846,"w":0},{"a":"Political Stability and Rule of Law","b":"Gross Domestic Product","r":0.1182,"w":0},{"a":"Political Stability and Rule of Law","b":"Tax and Competition","r":0.742,"w":0},{"a":"Political Stability and Rule of Law","b":"Education and Development","r":-0.0954,"w":0},{"a":"Political Stability and Rule of Law","b":"Quality of Life","r":0.5782,"w":0},{"a":"Political Stability and Rule of Law","b":"Flexible Labour Market","r":0.7317,"w":0},{"a":"Political Stability and Rule of Law","b":"Digital Infrastructure","r":0.7083,"w":0},{"a":"Political Stability and Rule of Law","b":"Physical Infrastructure","r":0.1491,"w":0},{"a":"Political Stability and Rule of Law","b":"Depth and Breadth of Industry Clusters","r":0.1693,"w":0},{"a":"Political Stability and Rule of Law","b":"Availability of Capital","r":0.5097,"w":0},{"a":"Political Stability and Rule of Law","b":"Financial Literacy","r":0.837,"w":0},{"a":"Political Stability and Rule of Law","b":"Average Transaction Value","r":0.8792,"w":0},{"a":"Political Stability and Rule of Law","b":"Startup Density","r":0.1026,"w":0},{"a":"Political Stability and Rule of Law","b":"Acceleration and Incubation Capacity","r":0.4133,"w":0},{"a":"Political Stability and Rule of Law","b":"Market Reach","r":0.3266,"w":0},{"a":"Political Stability and Rule of Law","b":"Investments in R&D","r":0.0384,"w":0},{"a":"Political Stability and Rule of Law","b":"Urban Green Space per Capita","r":0.5906,"w":0},{"a":"Political Stability and Rule of Law","b":"Carbon Footprint","r":0.3321,"w":0},{"a":"Political Stability and Rule of Law","b":"Green Bond Issuance","r":0.1846,"w":0},{"a":"Political Stability and Rule of Law","b":"Media Reputation","r":0.5782,"w":0},{"a":"Political Stability and Rule of Law","b":"Cybersecurity Ecosystem","r":0.0307,"w":0},{"a":"Political Stability and Rule of Law","b":"Consumer Protection","r":0.3721,"w":0},{"a":"Ease of Doing Business","b":"Gross Domestic Product","r":-0.5968,"w":0},{"a":"Ease of Doing Business","b":"Tax and Competition","r":-0.3418,"w":0},{"a":"Ease of Doing Business","b":"Education and Development","r":-0.1213,"w":0},{"a":"Ease of Doing Business","b":"Quality of Life","r":-0.7332,"w":0},{"a":"Ease of Doing Business","b":"Flexible Labour Market","r":-0.3275,"w":0},{"a":"Ease of Doing Business","b":"Digital Infrastructure","r":-0.2837,"w":0},{"a":"Ease of Doing Business","b":"Physical Infrastructure","r":-0.4989,"w":0},{"a":"Ease of Doing Business","b":"Depth and Breadth of Industry Clusters","r":-0.5299,"w":0},{"a":"Ease of Doing Business","b":"Availability of Capital","r":0.2085,"w":0},{"a":"Ease of Doing Business","b":"Financial Literacy","r":-0.4433,"w":0},{"a":"Ease of Doing Business","b":"Average Transaction Value","r":-0.3684,"w":0},{"a":"Ease of Doing Business","b":"Startup Density","r":-0.5251,"w":0},{"a":"Ease of Doing Business","b":"Acceleration and Incubation Capacity","r":-0.7084,"w":0},{"a":"Ease of Doing Business","b":"Market Reach","r":-0.4188,"w":0},{"a":"Ease of Doing Business","b":"Investments in R&D","r":0.3512,"w":0},{"a":"Ease of Doing Business","b":"Urban Green Space per Capita","r":-0.0819,"w":0},{"a":"Ease of Doing Business","b":"Carbon Footprint","r":0.0618,"w":0},{"a":"Ease of Doing Business","b":"Green Bond Issuance","r":-0.0481,"w":0},{"a":"Ease of Doing Business","b":"Media Reputation","r":-0.4044,"w":0},{"a":"Ease of Doing Business","b":"Cybersecurity Ecosystem","r":-0.1757,"w":0},{"a":"Ease of Doing Business","b":"Consumer Protection","r":0.098,"w":0},{"a":"Gross Domestic Product","b":"Tax and Competition","r":-0.1426,"w":0},{"a":"Gross Domestic Product","b":"Education and Development","r":0.4109,"w":0},{"a":"Gross Domestic Product","b":"Quality of Life","r":0.5931,"w":0},{"a":"Gross Domestic Product","b":"Flexible Labour Market","r":-0.1255,"w":0},{"a":"Gross Domestic Product","b":"Digital Infrastructure","r":0.0044,"w":0},{"a":"Gross Domestic Product","b":"Physical Infrastructure","r":0.8369,"w":0},{"a":"Gross Domestic Product","b":"Depth and Breadth of Industry Clusters","r":0.9315,"w":0},{"a":"Gross Domestic Product","b":"Availability of Capital","r":-0.1037,"w":0},{"a":"Gross Domestic Product","b":"Financial Literacy","r":0.0622,"w":0},{"a":"Gross Domestic Product","b":"Average Transaction Value","r":0.4161,"w":0},{"a":"Gross Domestic Product","b":"Startup Density","r":0.9445,"w":0},{"a":"Gross Domestic Product","b":"Acceleration and Incubation Capacity","r":0.7773,"w":0},{"a":"Gross Domestic Product","b":"Market Reach","r":0.3744,"w":0},{"a":"Gross Domestic Product","b":"Investments in R&D","r":-0.2911,"w":0},{"a":"Gross Domestic Product","b":"Urban Green Space per Capita","r":-0.244,"w":0},{"a":"Gross Domestic Product","b":"Carbon Footprint","r":-0.6772,"w":0},{"a":"Gross Domestic Product","b":"Green Bond Issuance","r":0.4918,"w":0},{"a":"Gross Domestic Product","b":"Media Reputation","r":0.5691,"w":0},{"a":"Gross Domestic Product","b":"Cybersecurity Ecosystem","r":0.5981,"w":0},{"a":"Gross Domestic Product","b":"Consumer Protection","r":-0.5396,"w":0},{"a":"Tax and Competition","b":"Education and Development","r":-0.3684,"w":0},{"a":"Tax and Competition","b":"Quality of Life","r":0.5704,"w":0},{"a":"Tax and Competition","b":"Flexible Labour Market","r":0.8473,"w":0},{"a":"Tax and Competition","b":"Digital Infrastructure","r":0.5966,"w":0},{"a":"Tax and Competition","b":"Physical Infrastructure","r":-0.2097,"w":0},{"a":"Tax and Competition","b":"Depth and Breadth of Industry Clusters","r":-0.1433,"w":0},{"a":"Tax and Competition","b":"Availability of Capital","r":0.5698,"w":0},{"a":"Tax and Competition","b":"Financial Literacy","r":0.8355,"w":0},{"a":"Tax and Competition","b":"Average Transaction Value","r":0.6435,"w":0},{"a":"Tax and Competition","b":"Startup Density","r":-0.1932,"w":0},{"a":"Tax and Competition","b":"Acceleration and Incubation Capacity","r":0.1434,"w":0},{"a":"Tax and Competition","b":"Market Reach","r":0.1043,"w":0},{"a":"Tax and Competition","b":"Investments in R&D","r":0.2132,"w":0},{"a":"Tax and Competition","b":"Urban Green Space per Capita","r":0.3651,"w":0},{"a":"Tax and Competition","b":"Carbon Footprint","r":0.5609,"w":0},{"a":"Tax and Competition","b":"Green Bond Issuance","r":-0.0185,"w":0},{"a":"Tax and Competition","b":"Media Reputation","r":0.4174,"w":0},{"a":"Tax and Competition","b":"Cybersecurity Ecosystem","r":-0.42,"w":0},{"a":"Tax and Competition","b":"Consumer Protection","r":0.5247,"w":0},{"a":"Education and Development","b":"Quality of Life","r":-0.115,"w":0},{"a":"Education and Development","b":"Flexible Labour Market","r":-0.2639,"w":0},{"a":"Education and Development","b":"Digital Infrastructure","r":-0.6376,"w":0},{"a":"Education and Development","b":"Physical Infrastructure","r":0.5739,"w":0},{"a":"Education and Development","b":"Depth and Breadth of Industry Clusters","r":0.3281,"w":0},{"a":"Education and Development","b":"Availability of Capital","r":-0.1314,"w":0},{"a":"Education and Development","b":"Financial Literacy","r":-0.1847,"w":0},{"a":"Education and Development","b":"Average Transaction Value","r":-0.108,"w":0},{"a":"Education and Development","b":"Startup Density","r":0.3943,"w":0},{"a":"Education and Development","b":"Acceleration and Incubation Capacity","r":0.2991,"w":0},{"a":"Education and Development","b":"Market Reach","r":0.0324,"w":0},{"a":"Education and Development","b":"Investments in R&D","r":0.018,"w":0},{"a":"Education and Development","b":"Urban Green Space per Capita","r":0.1229,"w":0},{"a":"Education and Development","b":"Carbon Footprint","r":-0.5915,"w":0},{"a":"Education and Development","b":"Green Bond Issuance","r":0.1758,"w":0},{"a":"Education and Development","b":"Media Reputation","r":0.1635,"w":0},{"a":"Education and Development","b":"Cybersecurity Ecosystem","r":-0.0237,"w":0},{"a":"Education and Development","b":"Consumer Protection","r":-0.4653,"w":0},{"a":"Quality of Life","b":"Flexible Labour Market","r":0.5841,"w":0},{"a":"Quality of Life","b":"Digital Infrastructure","r":0.62,"w":0},{"a":"Quality of Life","b":"Physical Infrastructure","r":0.5538,"w":0},{"a":"Quality of Life","b":"Depth and Breadth of Industry Clusters","r":0.544,"w":0},{"a":"Quality of Life","b":"Availability of Capital","r":0.3912,"w":0},{"a":"Quality of Life","b":"Financial Literacy","r":0.7282,"w":0},{"a":"Quality of Life","b":"Average Transaction Value","r":0.7409,"w":0},{"a":"Quality of Life","b":"Startup Density","r":0.5172,"w":0},{"a":"Quality of Life","b":"Acceleration and Incubation Capacity","r":0.7,"w":0},{"a":"Quality of Life","b":"Market Reach","r":0.0809,"w":0},{"a":"Quality of Life","b":"Investments in R&D","r":-0.2561,"w":0},{"a":"Quality of Life","b":"Urban Green Space per Capita","r":0.2512,"w":0},{"a":"Quality of Life","b":"Carbon Footprint","r":0.1616,"w":0},{"a":"Quality of Life","b":"Green Bond Issuance","r":0.0361,"w":0},{"a":"Quality of Life","b":"Media Reputation","r":0.525,"w":0},{"a":"Quality of Life","b":"Cybersecurity Ecosystem","r":0.2218,"w":0},{"a":"Quality of Life","b":"Consumer Protection","r":0.1333,"w":0},{"a":"Flexible Labour Market","b":"Digital Infrastructure","r":0.6094,"w":0},{"a":"Flexible Labour Market","b":"Physical Infrastructure","r":-0.1602,"w":0},{"a":"Flexible Labour Market","b":"Depth and Breadth of Industry Clusters","r":-0.1849,"w":0},{"a":"Flexible Labour Market","b":"Availability of Capital","r":0.6316,"w":0},{"a":"Flexible Labour Market","b":"Financial Literacy","r":0.9289,"w":0},{"a":"Flexible Labour Market","b":"Average Transaction Value","r":0.6481,"w":0},{"a":"Flexible Labour Market","b":"Startup Density","r":-0.2254,"w":0},{"a":"Flexible Labour Market","b":"Acceleration and Incubation Capacity","r":0.1837,"w":0},{"a":"Flexible Labour Market","b":"Market Reach","r":0.0212,"w":0},{"a":"Flexible Labour Market","b":"Investments in R&D","r":0.2941,"w":0},{"a":"Flexible Labour Market","b":"Urban Green Space per Capita","r":0.6756,"w":0},{"a":"Flexible Labour Market","b":"Carbon Footprint","r":0.6459,"w":0},{"a":"Flexible Labour Market","b":"Green Bond Issuance","r":-0.3126,"w":0},{"a":"Flexible Labour Market","b":"Media Reputation","r":0.193,"w":0},{"a":"Flexible Labour Market","b":"Cybersecurity Ecosystem","r":-0.2395,"w":0},{"a":"Flexible Labour Market","b":"Consumer Protection","r":0.7876,"w":0},{"a":"Digital Infrastructure","b":"Physical Infrastructure","r":0.0188,"w":0},{"a":"Digital Infrastructure","b":"Depth and Breadth of Industry Clusters","r":0.0799,"w":0},{"a":"Digital Infrastructure","b":"Availability of Capital","r":0.4723,"w":0},{"a":"Digital Infrastructure","b":"Financial Literacy","r":0.6994,"w":0},{"a":"Digital Infrastructure","b":"Average Transaction Value","r":0.6897,"w":0},{"a":"Digital Infrastructure","b":"Startup Density","r":-0.0097,"w":0},{"a":"Digital Infrastructure","b":"Acceleration and Incubation Capacity","r":0.245,"w":0},{"a":"Digital Infrastructure","b":"Market Reach","r":0.1662,"w":0},{"a":"Digital Infrastructure","b":"Investments in R&D","r":-0.047,"w":0},{"a":"Digital Infrastructure","b":"Urban Green Space per Capita","r":0.4049,"w":0},{"a":"Digital Infrastructure","b":"Carbon Footprint","r":0.5693,"w":0},{"a":"Digital Infrastructure","b":"Green Bond Issuance","r":-0.0927,"w":0},{"a":"Digital Infrastructure","b":"Media Reputation","r":0.333,"w":0},{"a":"Digital Infrastructure","b":"Cybersecurity Ecosystem","r":0.2458,"w":0},{"a":"Digital Infrastructure","b":"Consumer Protection","r":0.4366,"w":0},{"a":"Physical Infrastructure","b":"Depth and Breadth of Industry Clusters","r":0.8036,"w":0},{"a":"Physical Infrastructure","b":"Availability of Capital","r":0.0258,"w":0},{"a":"Physical Infrastructure","b":"Financial Literacy","r":0.0914,"w":0},{"a":"Physical Infrastructure","b":"Average Transaction Value","r":0.332,"w":0},{"a":"Physical Infrastructure","b":"Startup Density","r":0.8257,"w":0},{"a":"Physical Infrastructure","b":"Acceleration and Incubation Capacity","r":0.7265,"w":0},{"a":"Physical Infrastructure","b":"Market Reach","r":0.0366,"w":0},{"a":"Physical Infrastructure","b":"Investments in R&D","r":-0.4204,"w":0},{"a":"Physical Infrastructure","b":"Urban Green Space per Capita","r":0.0666,"w":0},{"a":"Physical Infrastructure","b":"Carbon Footprint","r":-0.4726,"w":0},{"a":"Physical Infrastructure","b":"Green Bond Issuance","r":0.2523,"w":0},{"a":"Physical Infrastructure","b":"Media Reputation","r":0.4662,"w":0},{"a":"Physical Infrastructure","b":"Cybersecurity Ecosystem","r":0.4495,"w":0},{"a":"Physical Infrastructure","b":"Consumer Protection","r":-0.5431,"w":0},{"a":"Depth and Breadth of Industry Clusters","b":"Availability of Capital","r":-0.1906,"w":0},{"a":"Depth and Breadth of Industry Clusters","b":"Financial Literacy","r":0.0938,"w":0},{"a":"Depth and Breadth of Industry Clusters","b":"Average Transaction Value","r":0.4743,"w":0},{"a":"Depth and Breadth of Industry Clusters","b":"Startup Density","r":0.9944,"w":0},{"a":"Depth and Breadth of Industry Clusters","b":"Acceleration and Incubation Capacity","r":0.8781,"w":0},{"a":"Depth and Breadth of Industry Clusters","b":"Market Reach","r":0.3382,"w":0},{"a":"Depth and Breadth of Industry Clusters","b":"Investments in R&D","r":-0.4292,"w":0},{"a":"Depth and Breadth of Industry Clusters","b":"Urban Green Space per Capita","r":-0.3191,"w":0},{"a":"Depth and Breadth of Industry Clusters","b":"Carbon Footprint","r":-0.6212,"w":0},{"a":"Depth and Breadth of Industry Clusters","b":"Green Bond Issuance","r":0.4655,"w":0},{"a":"Depth and Breadth of Industry Clusters","b":"Media Reputation","r":0.4844,"w":0},{"a":"Depth and Breadth of Industry Clusters","b":"Cybersecurity Ecosystem","r":0.717,"w":0},{"a":"Depth and Breadth of Industry Clusters","b":"Consumer Protection","r":-0.6054,"w":0},{"a":"Availability of Capital","b":"Financial Literacy","r":0.5935,"w":0},{"a":"Availability of Capital","b":"Average Transaction Value","r":0.5578,"w":0},{"a":"Availability of Capital","b":"Startup Density","r":-0.2197,"w":0},{"a":"Availability of Capital","b":"Acceleration and Incubation Capacity","r":-0.1029,"w":0},{"a":"Availability of Capital","b":"Market Reach","r":-0.257,"w":0},{"a":"Availability of Capital","b":"Investments in R&D","r":0.4675,"w":0},{"a":"Availability of Capital","b":"Urban Green Space per Capita","r":0.5711,"w":0},{"a":"Availability of Capital","b":"Carbon Footprint","r":0.4047,"w":0},{"a":"Availability of Capital","b":"Green Bond Issuance","r":-0.0427,"w":0},{"a":"Availability of Capital","b":"Media Reputation","r":0.3846,"w":0},{"a":"Availability of Capital","b":"Cybersecurity Ecosystem","r":-0.279,"w":0},{"a":"Availability of Capital","b":"Consumer Protection","r":0.4739,"w":0},{"a":"Financial Literacy","b":"Average Transaction Value","r":0.8041,"w":0},{"a":"Financial Literacy","b":"Startup Density","r":0.0419,"w":0},{"a":"Financial Literacy","b":"Acceleration and Incubation Capacity","r":0.4651,"w":0},{"a":"Financial Literacy","b":"Market Reach","r":0.0401,"w":0},{"a":"Financial Literacy","b":"Investments in R&D","r":0.1005,"w":0},{"a":"Financial Literacy","b":"Urban Green Space per Capita","r":0.6259,"w":0},{"a":"Financial Literacy","b":"Carbon Footprint","r":0.5603,"w":0},{"a":"Financial Literacy","b":"Green Bond Issuance","r":-0.2382,"w":0},{"a":"Financial Literacy","b":"Media Reputation","r":0.313,"w":0},{"a":"Financial Literacy","b":"Cybersecurity Ecosystem","r":-0.0507,"w":0},{"a":"Financial Literacy","b":"Consumer Protection","r":0.5727,"w":0},{"a":"Average Transaction Value","b":"Startup Density","r":0.4123,"w":0},{"a":"Average Transaction Value","b":"Acceleration and Incubation Capacity","r":0.6105,"w":0},{"a":"Average Transaction Value","b":"Market Reach","r":0.2707,"w":0},{"a":"Average Transaction Value","b":"Investments in R&D","r":-0.0185,"w":0},{"a":"Average Transaction Value","b":"Urban Green Space per Capita","r":0.3526,"w":0},{"a":"Average Transaction Value","b":"Carbon Footprint","r":0.1177,"w":0},{"a":"Average Transaction Value","b":"Green Bond Issuance","r":0.3011,"w":0},{"a":"Average Transaction Value","b":"Media Reputation","r":0.632,"w":0},{"a":"Average Transaction Value","b":"Cybersecurity Ecosystem","r":0.3038,"w":0},{"a":"Average Transaction Value","b":"Consumer Protection","r":0.228,"w":0},{"a":"Startup Density","b":"Acceleration and Incubation Capacity","r":0.8633,"w":0},{"a":"Startup Density","b":"Market Reach","r":0.2938,"w":0},{"a":"Startup Density","b":"Investments in R&D","r":-0.4436,"w":0},{"a":"Startup Density","b":"Urban Green Space per Capita","r":-0.3348,"w":0},{"a":"Startup Density","b":"Carbon Footprint","r":-0.6605,"w":0},{"a":"Startup Density","b":"Green Bond Issuance","r":0.4552,"w":0},{"a":"Startup Density","b":"Media Reputation","r":0.4507,"w":0},{"a":"Startup Density","b":"Cybersecurity Ecosystem","r":0.6842,"w":0},{"a":"Startup Density","b":"Consumer Protection","r":-0.6309,"w":0},{"a":"Acceleration and Incubation Capacity","b":"Market Reach","r":0.2539,"w":0},{"a":"Acceleration and Incubation Capacity","b":"Investments in R&D","r":-0.4308,"w":0},{"a":"Acceleration and Incubation Capacity","b":"Urban Green Space per Capita","r":0.0018,"w":0},{"a":"Acceleration and Incubation Capacity","b":"Carbon Footprint","r":-0.2708,"w":0},{"a":"Acceleration and Incubation Capacity","b":"Green Bond Issuance","r":0.1382,"w":0},{"a":"Acceleration and Incubation Capacity","b":"Media Reputation","r":0.3668,"w":0},{"a":"Acceleration and Incubation Capacity","b":"Cybersecurity Ecosystem","r":0.5814,"w":0},{"a":"Acceleration and Incubation Capacity","b":"Consumer Protection","r":-0.2968,"w":0},{"a":"Market Reach","b":"Investments in R&D","r":0.2619,"w":0},{"a":"Market Reach","b":"Urban Green Space per Capita","r":-0.1932,"w":0},{"a":"Market Reach","b":"Carbon Footprint","r":-0.4312,"w":0},{"a":"Market Reach","b":"Green Bond Issuance","r":0.5512,"w":0},{"a":"Market Reach","b":"Media Reputation","r":0.571,"w":0},{"a":"Market Reach","b":"Cybersecurity Ecosystem","r":0.3156,"w":0},{"a":"Market Reach","b":"Consumer Protection","r":-0.2454,"w":0},{"a":"Investments in R&D","b":"Urban Green Space per Capita","r":0.1874,"w":0},{"a":"Investments in R&D","b":"Carbon Footprint","r":0.0421,"w":0},{"a":"Investments in R&D","b":"Green Bond Issuance","r":-0.0306,"w":0},{"a":"Investments in R&D","b":"Media Reputation","r":0.1704,"w":0},{"a":"Investments in R&D","b":"Cybersecurity Ecosystem","r":-0.3401,"w":0},{"a":"Investments in R&D","b":"Consumer Protection","r":0.2712,"w":0},{"a":"Urban Green Space per Capita","b":"Carbon Footprint","r":0.5863,"w":0},{"a":"Urban Green Space per Capita","b":"Green Bond Issuance","r":-0.4451,"w":0},{"a":"Urban Green Space per Capita","b":"Media Reputation","r":0.0166,"w":0},{"a":"Urban Green Space per Capita","b":"Cybersecurity Ecosystem","r":-0.2172,"w":0},{"a":"Urban Green Space per Capita","b":"Consumer Protection","r":0.6522,"w":0},{"a":"Carbon Footprint","b":"Green Bond Issuance","r":-0.6959,"w":0},{"a":"Carbon Footprint","b":"Media Reputation","r":-0.3533,"w":0},{"a":"Carbon Footprint","b":"Cybersecurity Ecosystem","r":-0.3956,"w":0},{"a":"Carbon Footprint","b":"Consumer Protection","r":0.8028,"w":0},{"a":"Green Bond Issuance","b":"Media Reputation","r":0.722,"w":0},{"a":"Green Bond Issuance","b":"Cybersecurity Ecosystem","r":0.1828,"w":0},{"a":"Green Bond Issuance","b":"Consumer Protection","r":-0.536,"w":0},{"a":"Media Reputation","b":"Cybersecurity Ecosystem","r":0.0563,"w":0},{"a":"Media Reputation","b":"Consumer Protection","r":-0.3117,"w":0},{"a":"Cybersecurity Ecosystem","b":"Consumer Protection","r":-0.3002,"w":0}]};
+
+      const PC = ["--p0", "--p1", "--p2", "--p3", "--p4", "--p5", "--p6", "--p7"];
+      const params = FRI.params;
+      const items = FRI.indicators;
+      const info = new Map(items.map((d) => [d.id, d]));
+      const cssv = (n) =>
+        getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+      const pcol = {};
+      params.forEach((p, i) => (pcol[p] = cssv(PC[i % PC.length])));
+
+      // ---- nodes = the indicators, coloured by parameter
+      const nodes = items.map((d) => ({ id: d.id }));
+      const byId = new Map(nodes.map((n) => [n.id, n]));
+      const N = nodes.length;
+
+      // ---- composite score (matches workbook; no subjective weight here -> |r|)
+      const score = (e, a) =>
+        e.w !== 0 ? a * Math.abs(e.r) + (1 - a) * e.w : Math.abs(e.r);
+
+      const rawLinks = FRI.edges
+        .filter((e) => byId.has(e.a) && byId.has(e.b))
+        .map((e) => ({ ...e, source: byId.get(e.a), target: byId.get(e.b) }));
+      const adj = new Map(nodes.map((n) => [n.id, []]));
+      rawLinks.forEach((l) => {
+        adj.get(l.a).push(l);
+        adj.get(l.b).push(l);
+      });
+
+      // ================= self-contained 2D force simulation (hub-centred) =================
+      let Wd = 1000,
+        Ht = 760;
+      let Rrim = Math.min(Wd, Ht) * 0.42;
+      let ALPHA = 1.0,
+        THR = 0.6;
+      function activeLinks() {
+        return rawLinks.filter((l) => score(l, ALPHA) >= THR);
+      }
+
+      let maxDeg = 1;
+      function recomputeDegrees() {
+        const a = ALPHA;
+        for (const n of nodes) n.deg = 0;
+        for (const l of rawLinks) {
+          const s = score(l, a);
+          if (s < THR) continue;
+          l.source.deg += s;
+          l.target.deg += s;
+        }
+        maxDeg = Math.max(1, ...nodes.map((n) => n.deg));
+        for (const n of nodes) {
+          n.cen = Math.sqrt(n.deg / maxDeg);
+          n.rTarget = Rrim * (1.08 - 0.78 * n.cen);
+        }
+      }
+      nodes.forEach((n, i) => {
+        const a = (i / N) * Math.PI * 2;
+        n.x = Wd / 2 + Math.cos(a) * Rrim * 0.6;
+        n.y = Ht / 2 + Math.sin(a) * Rrim * 0.6;
+        n.vx = 0;
+        n.vy = 0;
+      });
+
+      // two-line labels for long names; box size is used for spacing
+      function wrapName(s) {
+        s = s.replace(" and ", " & ");
+        if (s.length <= 20) return [s];
+        const words = s.split(" ");
+        let best;
+        for (let i = 1; i < words.length; i++) {
+          const two = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
+          const len = Math.max(two[0].length, two[1].length);
+          if (!best || len < best.len) best = { two, len };
+        }
+        return best.two;
+      }
+      nodes.forEach((n) => {
+        n.lines = wrapName(n.id);
+        n.lw = Math.max(...n.lines.map((s) => s.length)) * 6.6;
+        n.lh = n.lines.length * 14 + 26;
+      });
+      function clamp(n) {
+        const mx = n.lw / 2 + 8;
+        n.x = Math.max(mx, Math.min(Wd - mx, n.x));
+        n.y = Math.max(n.lh + 14, Math.min(Ht - 24, n.y));
+      }
+
+      const sim = {
+        heat: 1,
+        min: 0.02,
+        decay: 0.987,
+        step() {
+          const a = ALPHA,
+            links = activeLinks(),
+            cx = Wd / 2,
+            cy = Ht / 2;
+          for (const l of links) {
+            const s = score(l, a);
+            const rest = 340 - 190 * Math.min(1, s);
+            let dx = l.target.x - l.source.x,
+              dy = l.target.y - l.source.y;
+            let d = Math.hypot(dx, dy) || 0.01;
+            const k = ((d - rest) / d) * 0.005 * (0.4 + s) * this.heat;
+            const fx = dx * k,
+              fy = dy * k;
+            if (!l.source.fixed) {
+              l.source.vx += fx;
+              l.source.vy += fy;
+            }
+            if (!l.target.fixed) {
+              l.target.vx -= fx;
+              l.target.vy -= fy;
+            }
+          }
+          for (let i = 0; i < N; i++)
+            for (let j = i + 1; j < N; j++) {
+              const A = nodes[i],
+                B = nodes[j];
+              let dx = B.x - A.x,
+                dy = B.y - A.y,
+                d2 = dx * dx + dy * dy || 0.01;
+              const dd = Math.max(d2, 900);
+              const rep = (52000 / dd) * this.heat;
+              const d = Math.sqrt(d2);
+              const fx = (dx / d) * rep,
+                fy = (dy / d) * rep;
+              if (!A.fixed) {
+                A.vx -= fx;
+                A.vy -= fy;
+              }
+              if (!B.fixed) {
+                B.vx += fx;
+                B.vy += fy;
+              }
+            }
+          for (const n of nodes) {
+            if (n.fixed) continue;
+            let dx = n.x - cx,
+              dy = n.y - cy,
+              r = Math.hypot(dx, dy) || 0.01;
+            const pull = (n.rTarget - r) * 0.045 * this.heat;
+            n.vx += (dx / r) * pull;
+            n.vy += (dy / r) * pull;
+          }
+          for (const n of nodes) {
+            if (n.fixed) {
+              n.vx = n.vy = 0;
+              continue;
+            }
+            n.vx *= 0.84;
+            n.vy *= 0.84;
+            n.x += n.vx;
+            n.y += n.vy;
+            clamp(n);
+          }
+          // keep labels from sitting on top of each other
+          for (let i = 0; i < N; i++)
+            for (let j = i + 1; j < N; j++) {
+              const A = nodes[i],
+                B = nodes[j];
+              const ox = (A.lw + B.lw) / 2 + 8 - Math.abs(B.x - A.x),
+                oy = (A.lh + B.lh) / 2 + 4 - Math.abs(B.y - B.lh / 2 - (A.y - A.lh / 2));
+              if (ox <= 0 || oy <= 0) continue;
+              const alongX = ox / 3 < oy;
+              const k = alongX ? "x" : "y";
+              const dir = (alongX ? B.x - A.x : B.y - A.y) >= 0 ? 1 : -1;
+              const push = (alongX ? ox : oy) * 0.2 * dir;
+              if (!A.fixed) A[k] -= push;
+              if (!B.fixed) B[k] += push;
+              if (!A.fixed) clamp(A);
+              if (!B.fixed) clamp(B);
+            }
+          this.heat = Math.max(this.min, this.heat * this.decay);
+        },
+        reheat(v = 0.9) {
+          this.heat = Math.max(this.heat, v);
+        },
+      };
+      recomputeDegrees();
+
+      // ================= SVG render =================
+      const SVG = "http://www.w3.org/2000/svg";
+      const svg = document.getElementById("viz");
+      const mk = (t, at = {}) => {
+        const el = document.createElementNS(SVG, t);
+        for (const k in at) el.setAttribute(k, at[k]);
+        return el;
+      };
+      function resize() {
+        const r = svg.getBoundingClientRect();
+        if (!r.width) return;
+        Wd = r.width;
+        Ht = r.height;
+        svg.setAttribute("viewBox", `0 0 ${Wd} ${Ht}`);
+        Rrim = Math.min(Wd, Ht) * 0.42;
+        recomputeDegrees();
+      }
+      new ResizeObserver(resize).observe(svg);
+      resize();
+
+      const gLink = mk("g"),
+        gNode = mk("g");
+      svg.append(gLink, gNode);
+
+      const tip = document.getElementById("tip");
+      const showTip = (ev, html) => {
+        tip.innerHTML = html;
+        tip.style.opacity = 1;
+        const x = Math.min(ev.clientX + 14, innerWidth - 330);
+        tip.style.left = x + "px";
+        tip.style.top = Math.max(8, ev.clientY - 14) + "px";
+      };
+      const hideTip = () => (tip.style.opacity = 0);
+
+      const linkEls = rawLinks.map((l) => {
+        const el = mk("line", {
+          class: "link",
+          stroke: l.r >= 0 ? cssv("--pos") : cssv("--neg"),
+        });
+        const hit = mk("line", {
+          stroke: "transparent",
+          "stroke-width": 12,
+          style: "pointer-events:stroke;cursor:crosshair",
+        });
+        hit.addEventListener("mousemove", (ev) => {
+          ev.stopPropagation();
+          const s = score(l, ALPHA);
+          const sub =
+            l.w !== 0
+              ? "S = &alpha;&middot;|r| + (1&minus;&alpha;)&middot;w<br>&nbsp;&nbsp;= " +
+                ALPHA.toFixed(2) +
+                "&middot;" +
+                Math.abs(l.r).toFixed(4) +
+                " + " +
+                (1 - ALPHA).toFixed(2) +
+                "&middot;" +
+                l.w.toFixed(4)
+              : 'S = |r| &nbsp;<span style="opacity:.7">(correlation strength)</span>';
+          showTip(
+            ev,
+            "<b>" +
+              s.toFixed(4) +
+              '</b> &nbsp;composite score<br><span class="k">' +
+              l.a +
+              "<br>&harr; " +
+              l.b +
+              "</span>" +
+              '<span class="k" style="display:block;margin-top:5px">r = <span style="color:' +
+              (l.r >= 0 ? "#7fd6bd" : "#ff9b84") +
+              '">' +
+              l.r.toFixed(4) +
+              "</span><br>" +
+              sub +
+              "</span>",
+          );
+          el.setAttribute("stroke-opacity", 1);
+          el.setAttribute("stroke-width", (0.6 + s * 4.5 + 1.6).toFixed(2));
+        });
+        hit.addEventListener("mouseleave", () => {
+          hideTip();
+          paint();
+        });
+        return { l, el, hit };
+      });
+      linkEls.forEach((o) => {
+        gLink.append(o.el);
+        gLink.append(o.hit);
+      });
+
+      let sel = null;
+      const nodeEls = nodes.map((n) => {
+        const g = mk("g", { class: "node" });
+        const ring = mk("circle", {
+          class: "locked-ring",
+          r: 12,
+          style: "display:none",
+        });
+        const c = mk("circle", {
+          class: "hub",
+          r: 7,
+          fill: pcol[info.get(n.id).p],
+          stroke: "#fffdf9",
+          "stroke-width": 2,
+        });
+        const t = mk("text", { "text-anchor": "middle" });
+        n.lines.forEach((s, i) => {
+          const ts = mk("tspan", {
+            x: 0,
+            y: -16 - 14 * (n.lines.length - 1 - i),
+          });
+          ts.textContent = s;
+          t.append(ts);
+        });
+        g.append(ring, c, t);
+        gNode.append(g);
+        c.addEventListener("mousemove", (ev) => {
+          ev.stopPropagation();
+          if (drag) return;
+          const deg = adj
+            .get(n.id)
+            .filter((e) => score(e, ALPHA) >= THR).length;
+          const d = info.get(n.id);
+          showTip(
+            ev,
+            "<b>" +
+              n.id +
+              '</b><br><span class="k">' +
+              d.p +
+              "<br>" +
+              deg +
+              " links &middot; weight " +
+              d.wt.toFixed(2) +
+              "%</span>",
+          );
+        });
+        c.addEventListener("mouseleave", hideTip);
+        return { n, g, c, t, ring };
+      });
+
+      function paint() {
+        const a = ALPHA;
+        const live = new Set();
+        if (sel) {
+          live.add(sel);
+          adj.get(sel).forEach((l) => {
+            if (score(l, a) >= THR) live.add(l.a === sel ? l.b : l.a);
+          });
+        }
+        linkEls.forEach(({ l, el, hit }) => {
+          const s = score(l, a),
+            vis = s >= THR,
+            touch = sel && (l.a === sel || l.b === sel);
+          if (!vis || (sel && !touch)) {
+            el.style.display = "none";
+            hit.style.display = "none";
+            return;
+          }
+          el.style.display = "";
+          hit.style.display = "";
+          el.setAttribute("x1", l.source.x);
+          el.setAttribute("y1", l.source.y);
+          el.setAttribute("x2", l.target.x);
+          el.setAttribute("y2", l.target.y);
+          hit.setAttribute("x1", l.source.x);
+          hit.setAttribute("y1", l.source.y);
+          hit.setAttribute("x2", l.target.x);
+          hit.setAttribute("y2", l.target.y);
+          el.setAttribute("stroke-width", (0.6 + s * 4.5).toFixed(2));
+          el.setAttribute(
+            "stroke-opacity",
+            sel
+              ? Math.min(1, 0.5 + s * 0.5)
+              : (0.55 * (0.2 + s * 0.8)).toFixed(3),
+          );
+        });
+        nodeEls.forEach(({ n, g, c, t, ring }) => {
+          g.setAttribute("transform", "translate(" + n.x + "," + n.y + ")");
+          const on = !sel || live.has(n.id);
+          const br = 6 + 5 * (n.cen || 0);
+          c.setAttribute("r", n.id === sel ? br + 3 : on ? br : br * 0.7);
+          c.style.opacity = on ? 1 : 0.22;
+          t.style.opacity = on ? 1 : 0.16;
+          c.setAttribute("stroke", n.id === sel ? cssv("--hot") : "#fffdf9");
+          c.setAttribute("stroke-width", n.id === sel ? 2.6 : 2);
+          ring.setAttribute("r", br + 4);
+          ring.style.display = n.fixed ? "" : "none";
+        });
+      }
+
+      function tick() {
+        if (sim.heat > sim.min) {
+          for (let k = 0; k < 2; k++) sim.step();
+        }
+        paint();
+        requestAnimationFrame(tick);
+      }
+      tick();
+
+      // ---- drag to move + lock
+      let drag = null;
+      function ptr(ev) {
+        const r = svg.getBoundingClientRect();
+        const e = ev.touches ? ev.touches[0] : ev;
+        return {
+          x: ((e.clientX - r.left) / r.width) * Wd,
+          y: ((e.clientY - r.top) / r.height) * Ht,
+        };
+      }
+      nodeEls.forEach(({ n, c }) => {
+        const down = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          drag = { n, moved: false };
+          n.fixed = true;
+          sim.reheat(0.5);
+          hideTip();
+        };
+        c.addEventListener("mousedown", down);
+        c.addEventListener("touchstart", down, { passive: false });
+        c.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          if (!drag || !drag.moved) pick(n.id === sel ? null : n.id);
+        });
+        c.addEventListener("dblclick", (ev) => {
+          ev.stopPropagation();
+          n.fixed = false;
+          sim.reheat(0.7);
+        });
+      });
+      window.addEventListener("mousemove", (ev) => {
+        if (!drag) return;
+        drag.moved = true;
+        const p = ptr(ev);
+        drag.n.x = p.x;
+        drag.n.y = p.y;
+        drag.n.vx = drag.n.vy = 0;
+      });
+      window.addEventListener(
+        "touchmove",
+        (ev) => {
+          if (!drag) return;
+          drag.moved = true;
+          const p = ptr(ev);
+          drag.n.x = p.x;
+          drag.n.y = p.y;
+        },
+        { passive: false },
+      );
+      const up = () => {
+        if (drag) {
+          const d = drag;
+          setTimeout(() => {
+            if (drag === d) drag = null;
+          }, 0);
+        }
+      };
+      window.addEventListener("mouseup", up);
+      window.addEventListener("touchend", up);
+      svg.addEventListener("click", (ev) => {
+        if (ev.target === svg || ev.target === gLink || ev.target === gNode)
+          pick(null);
+      });
+
+      // ---- selection readout
+      function pick(id) {
+        sel = id;
+        paint();
+        readout();
+        document
+          .querySelectorAll(".ind-item")
+          .forEach((el) => el.classList.toggle("on", el.dataset.id === sel));
+      }
+      function readout() {
+        const rd = document.getElementById("rd");
+        if (!sel) {
+          rd.innerHTML =
+            '<h2>Selection</h2><span class="empty">Click an indicator to trace its links.</span>';
+          return;
+        }
+        const rows = adj
+          .get(sel)
+          .map((l) => ({
+            o: l.a === sel ? l.b : l.a,
+            s: score(l, ALPHA),
+            r: l.r,
+          }))
+          .filter((x) => x.s >= THR)
+          .sort((x, y) => y.s - x.s);
+        rd.innerHTML =
+          '<h2>Selection</h2><span class="big">' +
+          sel +
+          "</span>" +
+          '<div style="margin-top:6px;font-size:12px;color:var(--ink-2)">' +
+          rows.length +
+          " link" +
+          (rows.length === 1 ? "" : "s") +
+          " at &alpha;=" +
+          ALPHA.toFixed(2) +
+          ", floor " +
+          THR.toFixed(2) +
+          "</div>" +
+          (rows.length
+            ? "<ol>" +
+              rows
+                .map(
+                  (x) =>
+                    "<li>" +
+                    x.o.replace(" and ", " & ") +
+                    ' <span class="n" style="color:' +
+                    (x.r >= 0 ? "var(--pos)" : "var(--neg)") +
+                    '">' +
+                    (x.r >= 0 ? "+" : "") +
+                    x.r.toFixed(3) +
+                    "</span></li>",
+                )
+                .join("") +
+              "</ol>"
+            : "");
+      }
+
+      // ---- tree (parameter -> its indicators)
+      const tree = document.getElementById("tree");
+      tree.innerHTML =
+        "<h2>Parameters &amp; indicators</h2>" +
+        params
+          .map(
+            (p) =>
+              '<div class="prm"><div class="nm head"><span class="dot" style="background:' +
+              pcol[p] +
+              '"></span>' +
+              p +
+              "</div>" +
+              items
+                .filter((d) => d.p === p)
+                .map(
+                  (d) =>
+                    '<div class="ind-item" data-id="' +
+                    d.id +
+                    '">' +
+                    d.id +
+                    "</div>",
+                )
+                .join("") +
+              "</div>",
+          )
+          .join("");
+      tree.querySelectorAll(".ind-item").forEach((el) => {
+        el.addEventListener("click", () =>
+          pick(el.dataset.id === sel ? null : el.dataset.id),
+        );
+      });
+
+      // ---- controls
+      const av = document.getElementById("av"),
+        tv = document.getElementById("tv");
+      document.getElementById("alpha").addEventListener("input", (e) => {
+        ALPHA = +e.target.value;
+        av.textContent = ALPHA.toFixed(2);
+        recomputeDegrees();
+        sim.reheat(0.5);
+        readout();
+      });
+      document.getElementById("thr").addEventListener("input", (e) => {
+        THR = +e.target.value;
+        tv.textContent = THR.toFixed(2);
+        recomputeDegrees();
+        sim.reheat(0.5);
+        readout();
+      });
+      document.getElementById("rst").addEventListener("click", () => {
+        sel = null;
+        nodes.forEach((n) => {
+          n.fixed = false;
+        });
+        document
+          .querySelectorAll(".ind-item")
+          .forEach((el) => el.classList.remove("on"));
+        recomputeDegrees();
+        sim.reheat(1);
+        readout();
+      });
+
+      // collapse / expand the side panel
+      const wrap = document.getElementById("wrap");
+      const panelLabel = document.getElementById("panelToggleLabel");
+      document.getElementById("panelToggle").addEventListener("click", () => {
+        const collapsed = wrap.classList.toggle("collapsed");
+        panelLabel.textContent = collapsed ? "Show panel" : "Hide panel";
+        sim.reheat(0.5);
+        const t0 = performance.now();
+        const nudge = () => {
+          resize();
+          if (performance.now() - t0 < 360) requestAnimationFrame(nudge);
+        };
+        requestAnimationFrame(nudge);
+      });
+
+      readout();
+    </script>
+  </body>
+</html>
